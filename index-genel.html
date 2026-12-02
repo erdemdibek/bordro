@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bordro Hesaplayıcı</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Düzen: ilk açılışta bilgi formu; sonra tek ayın sonucu (avans + maaş kartları), ayrıntılar kapalı, en altta Ocak senaryosu */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --fg:#14202b; --muted:#5b6b79; --line:#dbe2e8;
+  --accent:#0b5c8f; --accent-fg:#ffffff; --pos:#17794a; --neg:#b3261e; --field:#f7f9fb;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f161d; --surface:#17212b; --fg:#e6edf3; --muted:#93a4b3; --line:#2a3744;
+  --accent:#5db4ea; --accent-fg:#06202f; --pos:#4cc38a; --neg:#ff8a80; --field:#0f1820; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f161d; --surface:#17212b; --fg:#e6edf3; --muted:#93a4b3; --line:#2a3744;
+  --accent:#5db4ea; --accent-fg:#06202f; --pos:#4cc38a; --neg:#ff8a80; --field:#0f1820; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.45;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#app,#form{display:flex;flex-direction:column;gap:14px}
+h1{font-family:var(--font-head);font-size:26px;line-height:1.15;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+h2{font-family:var(--font-head);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+label small{font-size:11.5px;opacity:.9}
+input[type=number],select{font:inherit;font-size:16px;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;font-variant-numeric:tabular-nums;min-width:0}
+input:focus-visible,select:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:14px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.chk input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.err{font-size:13px;color:var(--neg);margin:0}
+.rows{display:flex;flex-direction:column}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.row:last-child{border-bottom:0}
+.row span:first-child{color:var(--muted);min-width:0}
+.row span:last-child{white-space:nowrap;font-weight:500}
+.row.total{font-weight:600}.row.total span:first-child{color:var(--fg)}
+.neg{color:var(--neg)}.pos{color:var(--pos)}
+button.act{font:inherit;font-weight:600;font-size:15px;background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:13px 14px;cursor:pointer;width:100%}
+button.ghost{font:inherit;font-size:13px;font-weight:500;background:transparent;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+button.alt{font:inherit;font-weight:600;font-size:15px;background:transparent;color:var(--accent);border:1.5px solid var(--accent);border-radius:8px;padding:13px 14px;cursor:pointer;width:100%}
+.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opt{font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:16px 6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center}
+.opt b{font-family:var(--font-head);font-size:24px}
+.opt small{color:var(--muted);font-size:12px}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.pcard{gap:4px}
+.pcard .l{font-size:13px;color:var(--muted)}
+.pcard .v{font-family:var(--font-head);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.pcard .s{font-size:13px;color:var(--muted)}
+.tot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--muted);padding:0 2px}
+.tot b{color:var(--fg);font-variant-numeric:tabular-nums}
+.box{font-size:13.5px;padding:10px 12px;border-radius:8px;background:var(--field);border:1px solid var(--line)}
+details summary{cursor:pointer;font-weight:600;font-size:14px}
+details[open] summary{margin-bottom:10px}
+ul.notes{margin:0;padding-left:18px;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:6px}
+#ocak{border-color:var(--accent)}
+@media (max-width:360px){.grid,.checks{grid-template-columns:1fr}}
+</style>
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bordro Hesaplayıcı</h1>
+    <p class="sub" id="sub">Çalıştığın ayın avansını ve maaşını önceden hesaplar.</p>
+  </header>
+
+  <div id="form" hidden>
+    <section>
+      <h2 id="formBaslik">Önce birkaç bilgi</h2>
+      <p class="hint" id="formNot">Bilgilerin sadece bu cihazda saklanır. Bir daha sorulmaz.</p>
+      <h2>Şu an hangi vardiyadasın?</h2>
+      <div class="opts" id="opts">
+        <button type="button" class="opt" data-v="0" aria-pressed="false"><b>12/8</b><small>00.00–08.00</small></button>
+        <button type="button" class="opt" data-v="1" aria-pressed="false"><b>4/12</b><small>16.00–24.00</small></button>
+        <button type="button" class="opt" data-v="2" aria-pressed="false"><b>8/4</b><small>08.00–16.00</small></button>
+      </div>
+      <p class="hint">Sıra haftalık döner: 12/8, 4/12, 8/4. Pazar hafta tatilidir. Tarihi cihazın saatinden alırım.</p>
+    </section>
+    <section>
+      <h2>Aile</h2>
+      <div class="grid">
+        <label for="fMedeni">Medeni durum<small>Bekârsan aile yardımı yok</small>
+          <select id="fMedeni"><option value="1">Evli</option><option value="0">Bekâr</option></select></label>
+        <label for="fCocukSay">Çocuk sayısı<small>Her çocuk için çocuk yardımı</small>
+          <select id="fCocukSay"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+      </div>
+    </section>
+    <section>
+      <h2>Bordrondan</h2>
+      <div class="grid">
+        <label for="fR">Saatlik brüt ücret (TL)<small>Bordroda "ÜCRET" yazan alan</small><input id="fR" type="number" step="0.01" inputmode="decimal"></label>
+        <label for="fCum" id="fCumL"><span id="fCumT">Geçen ayki bordroda KGVM</span><small>Kümülatif gelir vergisi matrahı</small><input id="fCum" type="number" step="0.01" inputmode="decimal"></label>
+        <label for="fAidat">Sendika aidatı<small>Bordroda "Sendika Aidatı"</small><input id="fAidat" type="number" step="0.01" inputmode="decimal"></label>
+        <label for="fSaha">Tozlu alanda çalıştığın saat<small>Ayda yaklaşık kaç saat, son aylarda 165</small><input id="fSaha" type="number" step="0.5" inputmode="decimal"></label>
+        <label for="fBorc">Personel borç kesintisi<small>Her ay kesiliyorsa, yoksa 0</small><input id="fBorc" type="number" step="1" inputmode="decimal"></label>
+        <label for="fAction">Action kesintisi<small>Aylık ortalama, yoksa 0</small><input id="fAction" type="number" step="1" inputmode="decimal"></label>
+      </div>
+      <details>
+        <summary>Bordrodaki diğer sabitler</summary>
+        <div class="grid">
+          <label for="fKsgk">SGK'ya girmeyen sabit tutar<small>Boş bırakırsan otomatik</small><input id="fKsgk" type="number" step="0.01" inputmode="decimal" placeholder="otomatik"></label>
+          <label for="fVisv">Vergi ind. (işveren)<small>Boş bırakırsan otomatik</small><input id="fVisv" type="number" step="0.01" inputmode="decimal" placeholder="otomatik"></label>
+        </div>
+      </details>
+      <p class="err" id="fErr" hidden></p>
+      <button class="act" id="kaydet" type="button">Hesapla</button>
+    </section>
+  </div>
+
+  <div id="app" hidden>
+    <div class="top">
+      <div>
+        <h2 id="ayBaslik"></h2>
+        <p class="hint" id="ayAlt"></p>
+      </div>
+      <button class="ghost" id="duzenle" type="button">Bilgilerimi düzenle</button>
+    </div>
+
+    <div class="pay">
+      <section class="pcard">
+        <span class="l" id="aL"></span>
+        <span class="v" id="aV"></span>
+        <span class="s" id="aS"></span>
+      </section>
+      <section class="pcard">
+        <span class="l" id="mL"></span>
+        <span class="v" id="mV"></span>
+        <span class="s" id="mS"></span>
+      </section>
+    </div>
+    <div class="tot"><span>Aylık toplam net</span><b id="tNet"></b></div>
+
+    <section>
+      <label for="avansGir">Avansın yattıysa tutarını yaz, maaşı kesinleştireyim
+        <input id="avansGir" type="number" step="100" inputmode="decimal" placeholder="Boş bırakırsan tahmin kullanılır">
+      </label>
+      <p class="hint" id="avansNot"></p>
+    </section>
+
+    <section>
+      <details>
+        <summary>Nasıl hesaplandı</summary>
+        <div class="rows" id="rOzet"></div>
+        <h2 style="margin-top:12px">Kazançlar</h2><div class="rows" id="rKaz"></div>
+        <h2 style="margin-top:12px">Yasal kesintiler</h2><div class="rows" id="rYas"></div>
+        <h2 style="margin-top:12px">Diğer kesintiler</h2><div class="rows" id="rDig"></div>
+      </details>
+    </section>
+
+    <section>
+      <details>
+        <summary>Bu ayın saatleri ve ek ödemeleri</summary>
+        <div class="grid">
+          <label for="hNormal">Normal çalışma saati<input id="hNormal" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="hGece">Gece saati (20.00–06.00)<input id="hGece" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="hHt">Hafta tatili saati<input id="hHt" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="hGt">Genel tatil / bayram saati<input id="hGt" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="hYizin">Yıllık izin saati<input id="hYizin" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="hSaha">Tozlu alan saati<input id="hSaha" type="number" step="0.5" inputmode="decimal"></label>
+          <label for="gidaNet">Gıda paketi net değeri<input id="gidaNet" type="number" step="1" inputmode="decimal"></label>
+          <label for="yilbasi">Yılbaşı ve geçim desteği (brüt)<input id="yilbasi" type="number" step="1" inputmode="decimal"></label>
+          <label for="cocukB">Çocuk yardımı (brüt, toplam)<input id="cocukB" type="number" step="0.01" inputmode="decimal"></label>
+          <label for="aileB">Aile yardımı (brüt)<input id="aileB" type="number" step="0.01" inputmode="decimal"></label>
+        </div>
+        <div class="checks" style="margin-top:10px">
+          <label class="chk" for="ikramiye"><input id="ikramiye" type="checkbox">Yıllık ikramiye</label>
+          <label class="chk" for="bayram"><input id="bayram" type="checkbox">Bayram ödemesi</label>
+          <label class="chk" for="yakacak"><input id="yakacak" type="checkbox">Yakacak yardımı</label>
+          <label class="chk" for="izinIkr"><input id="izinIkr" type="checkbox">Yıllık izin ödemesi</label>
+          <label class="chk" for="giyim"><input id="giyim" type="checkbox">Giyim yardımı</label>
+          <label class="chk" for="ayakkabi"><input id="ayakkabi" type="checkbox">Ayakkabı yardımı</label>
+        </div>
+        <p class="hint" style="margin-top:10px">Bu alanlar ayın tarihine, vardiyana ve aile bilgine göre otomatik dolar. İzin kullanacaksan izin saatini ve izin ödemesini buradan gir.</p>
+      </details>
+    </section>
+
+    <section>
+      <details>
+        <summary>Notlar</summary>
+        <ul class="notes">
+          <li>Ayın 6'sına kadar bir önceki ayın maaşı gösterilir (maaş ertesi ayın 4. iş günü yatar). 7'sinden itibaren içinde bulunduğun ay gelir.</li>
+          <li>Avans her ayın 19'unda yatar, Cumartesi, Pazar veya resmî tatile denk gelirse önceki iş günü. Tatil takvimi 2026 için yüklüdür.</li>
+          <li>Yılbaşı desteği, yakacak, giyim, bayram ve izin ödemesi avansla yatar, maaştan düşülür. Ayakkabı yardımı maaşla ödenir. Gıda paketi ayni olduğu için net etkisi sıfırdır.</li>
+          <li>Maaş avansını sen istiyorsun. Bordrolarında avans, avansla yatan yardımlar hariç toplam netin normal aylarda yaklaşık %43'ü, ikramiye aylarında yaklaşık %47'si, yılbaşı ayında yaklaşık %44'ü çıktı. Tahmin bu orana dayanır ve yaklaşık %5 sapabilir. Avansı yazarsan maaş kuruşuna kadar doğru çıkar.</li>
+          <li>Gece saati vardiya takvimine göre hesaplanır: 12/8 vardiyasında gece başına 5,5 saat, 4/12 vardiyasında 4 saat. Bayram günleri düşülür. İzin veya eksik gün olursa saati elle düzelt.</li>
+          <li>Çocuk yardımı çocuk sayısı kadar katlanır, bekârsan aile yardımı hesaba girmez. Bu yardımların SGK primine girmediği varsayılır. Sağlık sigortası kesintileri bordrondaki gibi sabit alınır. Evli ve 1 çocukla Kasım 2026 bordroyla kuruşuna tutuyor, farklı aile durumunu bordroyla doğrulamadım.</li>
+          <li>Ek ödemeler (ikramiye, yılbaşı, yakacak, bayram, giyim, ayakkabı, gıda) 2026 sözleşmesindeki aylara göre otomatik gelir. Sözleşme 31.12.2026'da biter, 2027 için yeni tutarları elle girmen gerekir. Vergi dilimleri ve asgari ücret istisnası 2026 değerleridir.</li>
+          <li>Kasım 2025'ten Kasım 2026'ya kadar 12 bordroyla bu hesap kuruş farkıyla tutuyor. Bilgi amaçlıdır, resmî bordro yerine geçmez.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="ocakSec">
+      <button class="alt" id="ocakBtn" type="button">Bu ay Ocak olsaydı kaç para yatardı?</button>
+      <div id="ocak" class="box" hidden>
+        <p class="hint" style="margin-bottom:8px">Ocak'ta kümülatif matrah sıfırdan başlar: vergi matrahının ilk 190.000 TL'si %15, kalanı %20 ile vergilenir (en düşük dilimler). Aynı kazanç, aynı avansla:</p>
+        <div class="rows" id="rOcak"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+// Bordro hesaplama motoru (Sanofi/Fareva Lüleburgaz TİS 2025-2026 + 2026 mevzuat)
+(function (root) {
+  const PARAMS = {
+    2025: { asgari: 26005.5, br: [158000, 330000, 800000, 4300000], rates: [0.15, 0.20, 0.27, 0.35, 0.40], tavanMult: 7.5 },
+    2026: { asgari: 33030.0, br: [190000, 400000, 1500000, 5300000], rates: [0.15, 0.20, 0.27, 0.35, 0.40], tavanMult: 9 },
+  };
+  const DAMGA = 0.00759, SGK = 0.14, ISS = 0.01;
+
+  function taxCum(x, P) {
+    let tax = 0, prev = 0;
+    for (let i = 0; i < P.rates.length; i++) {
+      const lim = i < P.br.length ? P.br[i] : Infinity;
+      if (x > prev) tax += (Math.min(x, lim) - prev) * P.rates[i];
+      prev = lim;
+      if (x <= lim) break;
+    }
+    return tax;
+  }
+  function gvTax(cumBefore, m, P) { return taxCum(cumBefore + m, P) - taxCum(cumBefore, P); }
+  function istisna(monthIdx, P) {
+    const net = P.asgari * (1 - SGK - ISS);
+    return taxCum(net * monthIdx, P) - taxCum(net * (monthIdx - 1), P);
+  }
+
+  // inp: R, h{normal,yizin,gece,ht,gt,saha}, ek{ikramiye,bayram,yakacak,izinIkr,giyim,ayakkabi,yilbasi}, gidaNet,
+  //      cocuk, aile, saglikBrut(3564.56), kSgk, vIsv, aidat, cumBefore, monthIdx, year, tufe{...}
+  function compute(inp) {
+    const P = inp.P || PARAMS[inp.year || 2026];
+    const R = inp.R, h = inp.h, ek = inp.ek || {};
+    const c = inp.consts;
+    const lines = [];
+    const add = (k, label, v) => { if (v) lines.push({ k, label, v }); };
+    add('normal', 'Normal çalışma', R * (h.normal || 0));
+    add('yizin', 'Yıllık izin saatleri', R * (h.yizin || 0));
+    add('gece', 'Gece zammı (%40)', 0.4 * R * (h.gece || 0));
+    add('ht', 'Hafta tatili', R * (h.ht || 0));
+    add('gt', 'Genel tatil / bayram saatleri', R * (h.gt || 0));
+    add('saha', 'Tozlu alan primi (%4)', Math.round(0.04 * R * 100) / 100 * (h.saha || 0)); // bordro saat başı primi kuruşa yuvarlar (19,37 TL)
+    if (ek.ikramiye) add('ikramiye', 'Yıllık ikramiye (çeyreklik)', 225 * R);
+    if (ek.bayram) add('bayram', 'Bayram ödemesi', c.bayram);
+    if (ek.yakacak) add('yakacak', 'Yakacak yardımı', c.yakacak);
+    if (ek.izinIkr) add('izinIkr', 'Yıllık izin ödemesi (15 gün)', 112.5 * R);
+    if (ek.giyim) add('giyim', 'Giyim yardımı', c.giyim);
+    if (ek.ayakkabi) add('ayakkabi', 'Ayakkabı yardımı', c.ayakkabi);
+    if (ek.yilbasi) add('yilbasi', 'Yılbaşı ve geçim desteği', ek.yilbasi);
+    add('cocuk', 'Çocuk yardımı', inp.cocuk || 0);
+    add('aile', 'Aile yardımı', inp.aile || 0);
+    add('saglik', 'Özel sağlık sigortası (brüt)', inp.saglikBrut);
+
+    const T0 = lines.reduce((s, l) => s + l.v, 0);
+    const tavan = P.asgari * P.tavanMult;
+    const sgkmat = Math.min(Math.max(T0 - inp.kSgk, 0), tavan);
+    const sgk = SGK * sgkmat, iss = ISS * sgkmat;
+    const gvmat0 = T0 - sgk - iss - inp.aidat - inp.vIsv;
+    const ist = istisna(inp.monthIdx, P);
+    const gv0 = Math.max(0, gvTax(inp.cumBefore, gvmat0, P) - ist);
+
+    // Gıda yardımı: net değeri sabit, brüt = vergi sonrası net'e eşitlenecek şekilde hesaplanır (SGK muaf)
+    let g = 0;
+    const gidaNet = inp.gidaNet || 0;
+    if (gidaNet > 0) {
+      let lo = gidaNet, hi = gidaNet * 3;
+      for (let i = 0; i < 80; i++) {
+        const mid = (lo + hi) / 2;
+        const gvDiff = Math.max(0, gvTax(inp.cumBefore, gvmat0 + mid, P) - ist) - gv0;
+        const f = mid - gvDiff - DAMGA * mid;
+        if (f < gidaNet) lo = mid; else hi = mid;
+      }
+      g = (lo + hi) / 2;
+      add('gida', 'Gıda yardımı (brütleştirilmiş)', g);
+    }
+    const toplam = T0 + g;
+    const gvmat = gvmat0 + g;
+    const gv = Math.max(0, gvTax(inp.cumBefore, gvmat, P) - ist);
+    const damga = DAMGA * Math.max(0, toplam - P.asgari);
+    const yasal = sgk + iss + gv + damga;
+    const sagKes = inp.saglikKes != null ? inp.saglikKes : 3537.5;
+    const net1 = toplam - yasal - inp.aidat - sagKes - gidaNet; // yasal kesinti, sendika aidatı, sağlık ve gıda kesintisi sonrası
+    const diger = (inp.action || 0) + (inp.borc || 0);
+    const eleGecen = net1 - diger;
+    const avansToplam = (inp.avans || 0) + (inp.avansKes || 0);
+    const netOdenen = eleGecen - avansToplam;
+    return { lines, toplam, sgkmat, sgk, iss, gvmat, gv, damga, yasal, aidat: inp.aidat, saglikKes: sagKes, gidaNet, net1, diger, eleGecen, avansToplam, netOdenen,
+             istisna: ist, kgvmSon: inp.cumBefore + gvmat };
+  }
+
+  const api = { PARAMS, compute, taxCum, gvTax, istisna, DAMGA };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BordroEngine = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+(function(){
+  var E = window.BordroEngine;
+  var C26 = {bayram:15043.19, yakacak:52356.00, giyim:11125.65, ayakkabi:5235.60};
+  var DEF = {R:'', saha:0, aidat:0, borc:0, action:0};
+  // Önceki aylar kümülatif GV matrahı (2026 bordrolarından): hedef ayın bir önceki ayı sonundaki KGVM
+  var CUM26 = [];
+  var AYU = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  var VN = ['12/8','4/12','8/4'];
+  var DAY = 86400000, KEY = 'bordro_genel_v1';
+  var $ = function(id){return document.getElementById(id)};
+  var tr = function(x){return x.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})};
+  var num = function(id){var v=parseFloat($(id).value);return isFinite(v)?v:0};
+  var chk = function(id){return $(id).checked};
+  var p2 = function(n){return (n<10?'0':'')+n};
+  var r2 = function(x){return Math.round(x*100)/100};
+
+  // Genel tatil günleri (arife dahil, Pazar'a denk gelenler dahil): saat hesabı için
+  var GT = {'2026-01-01':1,'2026-03-19':1,'2026-03-20':1,'2026-03-21':1,'2026-03-22':1,'2026-04-23':1,'2026-05-01':1,'2026-05-19':1,
+    '2026-05-26':1,'2026-05-27':1,'2026-05-28':1,'2026-05-29':1,'2026-05-30':1,'2026-07-15':1,'2026-08-30':1,'2026-10-28':1,'2026-10-29':1,'2027-01-01':1};
+  // Banka ve resmî tatil (arife yarım gün iş günü sayılır): avans ve maaş günü için
+  var PAYHOL = {'2026-01-01':1,'2026-03-20':1,'2026-03-21':1,'2026-03-22':1,'2026-04-23':1,'2026-05-01':1,'2026-05-19':1,
+    '2026-05-27':1,'2026-05-28':1,'2026-05-29':1,'2026-05-30':1,'2026-07-15':1,'2026-08-30':1,'2026-10-29':1,'2027-01-01':1};
+  // Ay bazında otomatik ek ödemeler (2026 sözleşmesi ve bordrolar)
+  var EXT = {ikramiye:[3,6,9,12], bayram:[3,5], yakacak:[6], giyim:[2,8], ayakkabi:[2,8], izinIkr:[],
+    gida:{1:5600,4:5800,7:6120,10:6465}, yilbasi:{11:65000}};
+
+  // Hedef ay: ayın 6'sına kadar bir önceki ay
+  var now = new Date(), Y = now.getFullYear(), M = now.getMonth()+1, D = now.getDate();
+  var TY = Y, TM = M;
+  if(D<=6){TM=M-1; if(TM===0){TM=12; TY=Y-1}}
+  var TYM = TY+'-'+p2(TM);
+  var PY = Math.min(TY,2026); // vergi dilimleri ve asgari ücret: en son tanımlı yıl
+  var cfg = null, curCum = 0;
+  try{var raw=localStorage.getItem(KEY); if(raw) cfg=JSON.parse(raw)}catch(e){}
+
+  // Çocuk (çocuk başına) ve aile yardımı tutarları, dönemlere göre
+  function rates(y,m){
+    if(y===2025) return {c:585.11,a:2659.89};
+    if(y===2026 && m<=6) return {c:693.94,a:3154.63};
+    return {c:787.76,a:3581.14};
+  }
+  // Evli + 1 çocuklu bordrodan gelen sabitler (SGK'ya girmeyen tutar, GV'den düşülen işveren payı)
+  function kBase(y,m){return (y===2026&&m<=6)?7379.83:7528.17}
+  function vBase(y,m){return (y===2026&&m<=6)?4253.50:4333.25}
+
+  function iso(ms){var d=new Date(ms);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+  function isBiz(ms){var w=new Date(ms).getUTCDay();return w>0&&w<6&&!PAYHOL[iso(ms)]}
+  function avansDate(y,m){var ms=Date.UTC(y,m-1,19);while(!isBiz(ms))ms-=DAY;return ms}
+  function maasDate(y,m){var ms=Date.UTC(y,m,1),n=0;for(;;){if(isBiz(ms)){n++;if(n===4)return ms}ms+=DAY}}
+  function fmt(ms){return new Date(ms).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'numeric',month:'long',weekday:'long'})}
+  function todayMs(){return Date.UTC(Y,M-1,D)}
+  function effToday(){var ms=todayMs();if(new Date(ms).getUTCDay()===0)ms+=DAY;return ms}
+  function mondayOf(ms){return ms-((new Date(ms).getUTCDay()+6)%7)*DAY}
+  function parseIso(s){var a=s.split('-');return Date.UTC(+a[0],+a[1]-1,+a[2])}
+  function curShift(c){var k=Math.round((mondayOf(effToday())-mondayOf(parseIso(c.ref)))/(7*DAY));return (((c.vardiya+k)%3)+3)%3}
+
+  // Ayın saatleri: tatil günü (Pazar dahil) genel tatil, Pazar hafta tatili, diğer günler vardiyaya göre
+  function monthHours(y,m,c){
+    var ref=mondayOf(parseIso(c.ref)), dim=new Date(Date.UTC(y,m,0)).getUTCDate(), gece=0, ht=0, gt=0, normal=0;
+    for(var d=1;d<=dim;d++){
+      var ms=Date.UTC(y,m-1,d), dow=new Date(ms).getUTCDay();
+      if(GT[iso(ms)]){gt+=7.5;continue}
+      if(dow===0){ht+=7.5;continue}
+      var k=Math.floor((ms-ref)/(7*DAY)), s=(((c.vardiya+k)%3)+3)%3;
+      gece+= s===0?5.5 : s===1?4 : 0; normal+=7.5;
+    }
+    return {gece:gece,ht:ht,gt:gt,normal:normal};
+  }
+  // Hedef ayın başındaki kümülatif matrah: Ocak'ta 0, 2026'da bordrolardan, sonrası kullanıcıdan
+  function cumKnown(){
+    if(TM===1) return 0;
+    if(cfg && cfg.cumFor===TYM) return cfg.cum;
+    if(TY===2026 && CUM26[TM-1]!=null) return CUM26[TM-1];
+    return null;
+  }
+
+  function fillMonth(){
+    var h=monthHours(TY,TM,cfg), rt=rates(TY,TM);
+    $('hNormal').value=h.normal; $('hGece').value=h.gece; $('hHt').value=h.ht; $('hGt').value=h.gt;
+    $('hYizin').value=0; $('hSaha').value=cfg.saha;
+    ['ikramiye','bayram','yakacak','giyim','ayakkabi'].forEach(function(k){$(k).checked=EXT[k].indexOf(TM)>-1});
+    $('izinIkr').checked=false;
+    $('gidaNet').value=EXT.gida[TM]||0; $('yilbasi').value=EXT.yilbasi[TM]||0;
+    $('cocukB').value=r2(cfg.cocukSay*rt.c); $('aileB').value=cfg.evli?rt.a:0;
+    $('avansGir').value='';
+  }
+
+  var SOS=[['yilbasi','Yılbaşı ve geçim desteği'],['yakacak','Yakacak yardımı'],['bayram','Bayram ödemesi'],['izinIkr','Yıllık izin ödemesi'],['giyim','Giyim yardımı']];
+  function build(skip,over){
+    skip=skip||{}; over=over||{};
+    var ek={ikramiye:chk('ikramiye'),bayram:chk('bayram')&&!skip.bayram,yakacak:chk('yakacak')&&!skip.yakacak,izinIkr:chk('izinIkr')&&!skip.izinIkr,
+      giyim:chk('giyim')&&!skip.giyim,ayakkabi:chk('ayakkabi'),yilbasi:skip.yilbasi?0:num('yilbasi')};
+    var rt=rates(TY,TM), cocuk=num('cocukB'), aile=num('aileB');
+    // Aile yardımındaki değişim SGK'ya girmeyen sabit tutara aynen yansır (evli + 1 çocuk bordro değeri esas)
+    var kSgk=cfg.kSgkO!=null?cfg.kSgkO:kBase(TY,TM)+(cocuk+aile-(rt.c+rt.a));
+    var vIsv=cfg.vIsvO!=null?cfg.vIsvO:vBase(TY,TM);
+    return {year:PY,monthIdx:over.monthIdx||TM,R:cfg.R,
+      h:{normal:num('hNormal'),gece:num('hGece'),ht:num('hHt'),yizin:num('hYizin'),gt:num('hGt'),saha:num('hSaha')},
+      ek:ek,gidaNet:num('gidaNet'),cocuk:cocuk,aile:aile,saglikBrut:3564.56,
+      kSgk:kSgk,vIsv:vIsv,aidat:cfg.aidat,cumBefore:over.cum!=null?over.cum:curCum,consts:C26,
+      action:cfg.action,borc:cfg.borc,avans:0,avansKes:0};
+  }
+  function row(l,v,cls){cls=cls||'';return '<div class="row'+(cls.indexOf('total')>-1?' total':'')+'"><span>'+l+'</span><span class="'+(cls.indexOf('neg')>-1?'neg':cls.indexOf('pos')>-1?'pos':'')+'">'+v+'</span></div>'}
+  function ocakLabel(){return (TM===M&&TY===Y)?'Bu ay Ocak olsaydı kaç para yatardı?':AYU[TM-1]+' ayı Ocak olsaydı kaç para yatardı?'}
+
+  function calc(){
+    if(!cfg) return;
+    var r=E.compute(build());
+    // Avansla ödenen yardımların net tutarı, tek tek çıkarılarak
+    var items=[], prev=r.eleGecen, skip={}, sos=0;
+    SOS.forEach(function(s){
+      var on=s[0]==='yilbasi'?num('yilbasi')>0:chk(s[0]); if(!on)return;
+      skip[s[0]]=1; var e=E.compute(build(skip)).eleGecen; items.push({l:s[1],net:prev-e}); sos+=prev-e; prev=e;
+    });
+    var baz=prev; // avansla ödenen yardımlar hariç toplam net
+    var oran=chk('ikramiye')?0.47:(num('yilbasi')>0?0.44:0.427);
+    var tahmin=Math.round(oran*baz/100)*100;
+    var girilen=num('avansGir');
+    var avansMaas=girilen>0?girilen:tahmin;
+    var avansTop=avansMaas+sos, maas=r.eleGecen-avansTop;
+
+    var aMs=avansDate(TY,TM), mMs=maasDate(TY,TM), t=todayMs();
+    $('ayBaslik').textContent=AYU[TM-1]+' '+TY;
+    $('ayAlt').textContent='Vardiya: '+VN[curShift(cfg)]+' · saatlik ücret '+tr(cfg.R)+' TL'+(cfg.evli?' · evli':' · bekâr')+', '+cfg.cocukSay+' çocuk';
+    $('aL').textContent='Maaş avansı · '+fmt(aMs)+(aMs<t?' · yattı':'');
+    $('aV').textContent=tr(avansMaas)+' TL';
+    $('aS').textContent=(girilen>0?'Senin girdiğin tutar':'Tahmin')+(sos>0?' + '+items.map(function(i){return i.l.toLowerCase()+' '+tr(i.net)}).join(' + ')+' · hesaba geçen toplam '+tr(avansTop)+' TL':'');
+    $('mL').textContent='Maaş · '+fmt(mMs)+(mMs<t?' · yattı':'');
+    $('mV').textContent=tr(maas)+' TL';
+    $('mS').textContent=girilen>0?'Avans düşüldükten sonra kalan':'Avans tahminine göre, avans değişirse maaş da değişir';
+    $('tNet').textContent=tr(r.eleGecen)+' TL';
+    $('avansNot').textContent=girilen>0?'Maaş artık gerçek avansa göre hesaplanıyor.':'Tahmin: yardımlar hariç toplam netin %'+(oran*100).toFixed(1).replace('.',',')+"'i, 100 TL'ye yuvarlanmış.";
+
+    $('rOzet').innerHTML=row('Brüt toplam kazanç',tr(r.toplam)+' TL','total')+row('SGK ve işsizlik primi','-'+tr(r.sgk+r.iss)+' TL','neg')+row('Gelir ve damga vergisi','-'+tr(r.gv+r.damga)+' TL','neg')+row('Sendika, sağlık, gıda, borç ve diğer','-'+tr(r.aidat+r.saglikKes+r.gidaNet+r.diger)+' TL','neg')+row('Gece saati / hafta tatili saati',num('hGece')+' / '+num('hHt'));
+    $('rKaz').innerHTML=r.lines.map(function(l){return row(l.label,tr(l.v))}).join('')+row('Toplam brüt',tr(r.toplam),'total');
+    $('rYas').innerHTML=row('SGK primi (%14)','-'+tr(r.sgk),'neg')+row('İşsizlik primi (%1)','-'+tr(r.iss),'neg')+row('Gelir vergisi (asgari ücret istisnası sonrası)','-'+tr(r.gv),'neg')+row('Damga vergisi','-'+tr(r.damga),'neg')+row('Toplam yasal kesinti','-'+tr(r.yasal),'total neg');
+    $('rDig').innerHTML=row('Sendika aidatı','-'+tr(r.aidat),'neg')+row('Sağlık sigortası kesintisi','-'+tr(r.saglikKes),'neg')+(r.gidaNet?row('Gıda yardımı kesintisi','-'+tr(r.gidaNet),'neg'):'')+row('Action ve personel borcu','-'+tr(r.diger),'neg');
+
+    // Ocak senaryosu: kümülatif matrah 0, ay 1 (en düşük dilim)
+    if(TM===1){ $('ocakSec').hidden=true; }
+    else{
+      $('ocakSec').hidden=false;
+      if($('ocak').hidden) $('ocakBtn').textContent=ocakLabel();
+      var o=E.compute(build(null,{monthIdx:1,cum:0}));
+      var fark=o.eleGecen-r.eleGecen, maasO=o.eleGecen-avansTop;
+      $('rOcak').innerHTML=row('Aylık toplam net (Ocak vergisiyle)',tr(o.eleGecen)+' TL','total')
+        +row('Gerçek aylık toplam net',tr(r.eleGecen)+' TL')
+        +row('Fark',(fark>=0?'+':'')+tr(fark)+' TL','pos')
+        +row('Gelir vergisi: gerçek / Ocak olsaydı',tr(r.gv)+' / '+tr(o.gv)+' TL')
+        +row('Maaş (aynı avansla)',tr(maasO)+' TL','total')
+        +row('Gerçek maaş',tr(maas)+' TL');
+    }
+  }
+
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+
+  function showForm(stale){
+    var c=cfg||{};
+    var cur=cfg?curShift(cfg):-1;
+    [].forEach.call($('opts').children,function(b){b.setAttribute('aria-pressed',(+b.getAttribute('data-v')===cur)?'true':'false')});
+    $('fMedeni').value=(c.evli===false)?'0':'1';
+    $('fCocukSay').value=String(c.cocukSay!=null?c.cocukSay:1);
+    $('fR').value=c.R!=null?c.R:DEF.R;
+    $('fAidat').value=c.aidat!=null?c.aidat:DEF.aidat;
+    $('fSaha').value=c.saha!=null?c.saha:DEF.saha;
+    $('fBorc').value=c.borc!=null?c.borc:DEF.borc;
+    $('fAction').value=c.action!=null?c.action:DEF.action;
+    $('fKsgk').value=c.kSgkO!=null?c.kSgkO:'';
+    $('fVisv').value=c.vIsvO!=null?c.vIsvO:'';
+    var cum=cumKnown();
+    $('fCum').value=cum==null?'':cum;
+    $('fCumL').hidden=(TM===1);
+    $('fCumT').textContent=(TM>1?AYU[TM-2]:'Aralık')+' bordrosundaki KGVM';
+    $('formBaslik').textContent=stale?'Yeni ay başladı':(cfg?'Bilgilerin':'Önce birkaç bilgi');
+    $('formNot').textContent=stale
+      ?AYU[TM-1]+" maaşı için "+(TM>1?AYU[TM-2]:'Aralık')+" bordrondaki KGVM'yi (kümülatif gelir vergisi matrahı) yaz, diğer bilgiler aynı kalır. Vergi diliminin doğru çıkması için gerekli."
+      :'Bilgilerin sadece bu cihazda saklanır. Bir daha sorulmaz.';
+    $('fErr').hidden=true;
+    $('form').hidden=false; $('app').hidden=true;
+  }
+  function showApp(){
+    curCum=cumKnown();
+    $('form').hidden=true; $('app').hidden=false;
+    fillMonth(); calc();
+  }
+  var chosenShift=null;
+  [].forEach.call($('opts').children,function(b){
+    b.addEventListener('click',function(){
+      chosenShift=+b.getAttribute('data-v');
+      [].forEach.call($('opts').children,function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    });
+  });
+  $('kaydet').addEventListener('click',function(){
+    var R=parseFloat($('fR').value), cum=parseFloat($('fCum').value);
+    var err='';
+    if(chosenShift==null && !(cfg&&cfg.ref)) err='Vardiyanı seç.';
+    else if(!(R>0)) err='Saatlik ücreti yaz.';
+    else if(TM>1 && !isFinite(cum)) err='KGVM değerini yaz (bir önceki ayın bordrosunda "KGVM" satırı).';
+    if(err){$('fErr').textContent=err;$('fErr').hidden=false;return}
+    var f=function(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d};
+    var opt=function(id){var v=parseFloat($(id).value);return isFinite(v)?v:null};
+    var next={R:R,aidat:f('fAidat',0),saha:f('fSaha',DEF.saha),borc:f('fBorc',0),action:f('fAction',0),
+      evli:$('fMedeni').value==='1',cocukSay:parseInt($('fCocukSay').value,10)||0,
+      kSgkO:opt('fKsgk'),vIsvO:opt('fVisv'),cum:TM>1?cum:0,cumFor:TYM};
+    if(chosenShift!=null){next.vardiya=chosenShift;next.ref=iso(effToday())}
+    else{next.vardiya=cfg.vardiya;next.ref=cfg.ref}
+    cfg=next; save(); showApp();
+  });
+  $('duzenle').addEventListener('click',function(){chosenShift=null;showForm(false)});
+  $('ocakBtn').addEventListener('click',function(){
+    var o=$('ocak'); o.hidden=!o.hidden;
+    $('ocakBtn').textContent=o.hidden?ocakLabel():'Gizle';
+  });
+  document.querySelectorAll('#app input').forEach(function(el){
+    var h=function(){calc()}; el.addEventListener('input',h); el.addEventListener('change',h);
+  });
+
+  if(!cfg||!cfg.ref){showForm(false)}
+  else if(cumKnown()==null){showForm(true)}
+  else{showApp()}
+})();
+</script>
+</body>
+</html>
