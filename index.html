@@ -408,7 +408,7 @@ ul.notes{margin:0;padding-left:18px;color:var(--muted);font-size:13px;display:fl
       action:cfg.action,borc:cfg.borc,avans:0,avansKes:0};
   }
   function row(l,v,cls){cls=cls||'';return '<div class="row'+(cls.indexOf('total')>-1?' total':'')+'"><span>'+l+'</span><span class="'+(cls.indexOf('neg')>-1?'neg':cls.indexOf('pos')>-1?'pos':'')+'">'+v+'</span></div>'}
-  function ocakLabel(){return (TM===M&&TY===Y)?'Bu ay Ocak olsaydı kaç para yatardı?':AYU[TM-1]+' ayı Ocak olsaydı kaç para yatardı?'}
+  function ocakLabel(){return (TM===M&&TY===Y)?'Bu ay Ocak olsaydı kaç para yatardı?':AYU[TM-1]+' ayı değil de Ocak olsaydı kaç para yatardı?'}
 
   function calc(){
     if(!cfg) return;
